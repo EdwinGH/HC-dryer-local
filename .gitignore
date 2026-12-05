@@ -4,9 +4,10 @@ devices.json
 hcpy-devices_*.json
 *.zip
 
-# Installer of the Home Connect Profile Downloader and own notes about it
+# Installer of the Home Connect Profile Downloader and own notes
 *.exe
 hcpd.README
+dryer-cloud-firewall-block-unblock.txt
 
 # Local dated copies; git keeps the versions of dryer_scheduler.py
 dryer_scheduler_*.py

@@ -11,6 +11,14 @@ Goal: run the Siemens dryer (WQ46H2CLNL, heat pump, Home Connect, firmware 3.13.
 - Own stdlib-only client `homeconnect_local.py` (Python 3.13+ for TLS-PSK in `ssl`), functions only (`ws_*`, `hc_*`, state in dicts): PSK identity `HCCOM_Local_App`, cipher list "PSK", TLS 1.2, WebSocket `/homeconnect`, hcpy message sequence. The dryer advertises the `iz` service, so `/iz/info` is used instead of `/ci/authentication` + `/ci/info`. Ping after 60 s idle, reconnect after 180 s silence, backoff 10 → 300 s.
 - `BSH.Common.Setting.AllowBackendConnection` exists: the cloud link can be switched off locally.
 
+## Cloud access (blocked 2026-12-05)
+- Observed with tcpdump/conntrack on the gateway: one long-lived TLS connection to an AWS address on port 443 (the Home Connect backend), over which the dryer pushes every status change; NTP to an AWS address about every 30 s although time-server sync is off; no DNS lookups during the test.
+- Blocked on the gateway with a firewalld (2.3.2, nftables) policy `dryer-no-cloud`: ingress zone internal, egress zone public, priority -100, rich rule dropping everything from the dryer's IP (during testing with a `log prefix="dryer-cloud: "` limited to 1/min; logging removed afterwards, tcpdump on the inside interface is used when more detail is needed). Blocked by source address, not destination, because the AWS addresses can change. Local control is not affected (gateway → dryer is not forwarded traffic).
+- An existing connection survives a reload (established traffic is accepted first): power-cycle the dryer once.
+- Firewall log after blocking: only TCP 443 to three Home Connect (AWS) servers and UDP 123 to two AWS NTP servers; nothing else (no outside DNS, no other ports). The dryer retries in a loop (NTP, then cloud connect with normal TCP SYN backoff), every ~5-15 s.
+- NTP: all NTP from the internal zone is redirected to the gateway's own ntpd (firewalld zone forward-port udp/123 → local, service ntp). ntpd answers correctly (stratum 2, no drops), but the dryer keeps asking every 6-14 s with stateless requests, apparently as part of the cloud retry loop; harmless. Faking the cloud is not possible (TLS with BSH-signed server certificate).
+- Lost: firmware updates, remote diagnostics, the Home Connect app. To unblock (update, new pairing): `firewall-cmd --permanent --delete-policy dryer-no-cloud` + reload.
+
 ## Observed dryer behaviour
 - Remote Start: close the door, then press "Bedien via app" → uid 517 `RemoteControlStartAllowed` becomes true. It is NOT sent via `/ro/values` but as a value inside `/ro/descriptionChange` (uid 523 `RemoteControlActive` likewise). Opening the door, pausing or a power loss resets it. uid 591 `RemoteControlStartAllowedSince` counts seconds since enabling.
 - Pressing Start on the dryer itself starts immediately and bypasses the scheduler.
