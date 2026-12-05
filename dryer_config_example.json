@@ -1,0 +1,69 @@
+// Dryer scheduler configuration (JSON5)
+// Copy to dryer_config.json and protect it: chmod 600 dryer_config.json
+{
+  dryer: {
+    // Keys and feature table of the dryer: download them once with the
+    // Home Connect Profile Downloader and save in hcpy format
+    devices_file: "devices.json",
+    // Only needed if the file holds more than one appliance
+    device_name: "dryer",
+    // IP address of the dryer (the SIEMENS-Dryer-... host name only works with mDNS)
+    host: "192.168.1.50",
+
+    // What you do on the dryer to hand it to this script: enable Remote Start.
+    // The script schedules when this feature changes to trigger_value.
+    trigger_feature: "BSH.Common.Status.RemoteControlStartAllowed",
+    trigger_value: true,
+
+    // The laundry must be dry within this many hours after the trigger
+    max_wait_hours: 12,
+    // Only delay when the whole run gets at least this much cheaper than starting now (EUR)
+    min_saving_eur: 0.10,
+    // Average power of the dryer over a run (kW); kWh of a run = this x program duration.
+    // Heat pump dryer: about 0.4 kW (Cotton 4:33 -> ~1.8 kWh)
+    average_power_kw: 0.4,
+    // Set the dryer clock on every connect (only when it does not sync itself)
+    sync_clock: true,
+    // Send the options selected on the panel along with the start command.
+    // Leave false unless the dryer ignores your panel options when started remotely.
+    copy_options: false,
+    // JSON file with the current status (what the dryer/scheduler waits for), "" = off
+    status_file: "dryer_status.json",
+  },
+
+  database: {
+    host: "localhost",
+    port: 3306,
+    user: "dryer",
+    password: "secret",
+    database: "energy",
+    table: "electricity_prices",
+    // Slot start, slot end and the all-in price per kWh
+    column_from: "datetime_from",
+    column_to: "datetime_to",
+    column_price: "cost_kWh_total",
+    // true if the times in the table are UTC, false if local time
+    time_is_utc: false,
+    price_unit: "EUR/kWh",
+  },
+
+  mail: {
+    enabled: true,
+    smtp_host: "localhost",
+    smtp_port: 25,
+    // ssl: true for port 465, starttls: true for port 587
+    ssl: false,
+    starttls: false,
+    username: "",
+    password: "",
+    from: "dryer@localhost",
+    to: "root@localhost",
+    // Extra mails when one of these events becomes Present
+    notify_events: [
+      "LaundryCare.Dryer.Event.CondensateContainerFull",
+      "LaundryCare.Dryer.Event.LintFilterFull",
+      "LaundryCare.Dryer.Event.RefresherContainerEmpty",
+      "LaundryCare.Common.Event.FatalErrorOccured",
+    ],
+  },
+}

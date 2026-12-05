@@ -1,0 +1,22 @@
+# Private: passwords and the dryer's encryption keys
+dryer_config.json
+devices.json
+hcpy-devices_*.json
+*.zip
+
+# Installer of the Home Connect Profile Downloader and own notes about it
+*.exe
+hcpd.README
+
+# Local dated copies; git keeps the versions of dryer_scheduler.py
+dryer_scheduler_*.py
+
+# Generated at runtime
+dryer_status.json
+dryer_status.json.tmp
+*_values.json
+*.log
+
+# Python
+__pycache__/
+*.pyc
