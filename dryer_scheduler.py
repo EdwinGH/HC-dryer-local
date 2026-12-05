@@ -17,13 +17,14 @@
 # Release 2026-12-05d Also schedule when Remote Start is already enabled at (re)connect
 # Release 2026-12-05e Dry run as command line option --dry-run instead of config setting
 # Release 2026-12-05f Only correct the dryer clock when it is more than 60 s off
+# Release 2026-12-05g Log when the expected finish of a running program moves 10 min or more
 #
 # To Do:
 # * Confirm the units of Last.Time.Effective and Last.Energy.Consumed
 # * Learn the duration and kWh per program from the run history
 
 progname = "dryer_scheduler.py"
-version  = "2026-12-05f"
+version  = "2026-12-05g"
 
 import argparse
 import json
@@ -59,6 +60,8 @@ REMAINING_TIME = "BSH.Common.Option.RemainingProgramTime"
 FINISH_MAIL_DELAY = 60
 # Only correct the dryer clock when it is more than this many seconds off
 CLOCK_TOLERANCE = 60
+# Log at INFO when the expected finish of a running program moves at least this many seconds
+FINISH_CHANGE_LOG = 600
 # Wait this long after a stop before calling it a cancel (finish events may lag)
 CANCEL_CHECK_DELAY = 15
 
@@ -354,6 +357,8 @@ def on_change(st, hc, name, value, old):
     on_state(st, hc, value, old)
   elif name == PROGRAM_FINISHED and value == "Present":
     mark_finished(st, hc)
+  elif name == REMAINING_TIME:
+    check_finish(st, hc)
   elif name in (LAST_ENERGY, LAST_TIME) and st["job"] is not None:
     # Keep these with the job; a reconnect clears the dryer values
     st["job"][name] = value
@@ -365,10 +370,17 @@ def on_change(st, hc, name, value, old):
 def on_state(st, hc, state, old):
   log.info("Operation state: %s -> %s", old, state)
   job = st["job"]
+  if state not in ACTIVE_STATES:
+    st["finish_logged"] = None
   if state == "DelayedStart" and job and "start" in job:
     log.info("Waiting, drying starts around %s", fmt_time(job["start"]))
   elif state == "Run" and old in ("DelayedStart", "Ready"):
-    log.info("Drying started")
+    if job and "finish" in job:
+      log.info("Drying started, planned ready %s", fmt_time(job["finish"]))
+    else:
+      log.info("Drying started")
+    # Changes of the expected finish are compared with the plan, or with the first estimate
+    st["finish_logged"] = job.get("finish") if job else None
     # Remember the estimate and start time (also for runs started on the dryer itself)
     if job is None:
       job = st["job"] = {"program": hcl.hc_value(hc, SELECTED_PROGRAM)}
@@ -381,6 +393,27 @@ def on_state(st, hc, state, old):
     if job and "finished_at" not in job:
       job["stopped"] = f"{old} -> {state}"
       st["cancel_check_due"] = time.monotonic() + CANCEL_CHECK_DELAY
+
+
+def check_finish(st, hc):
+  # Log when the expected finish of a running program moves significantly
+  # (sensor drying adjusts the remaining time; a pause shifts the finish)
+  if hcl.hc_value(hc, OPERATION_STATE) not in ("Run", "Pause", "ActionRequired"):
+    return
+  remaining = hcl.hc_value(hc, REMAINING_TIME)
+  if remaining is None:
+    return
+  finish = (datetime.now().astimezone() + timedelta(seconds=float(remaining))).replace(microsecond=0)
+  last = st["finish_logged"]
+  if last is None:
+    st["finish_logged"] = finish
+    log.info("Expected ready %s (%s remaining)", fmt_time(finish), fmt_duration(float(remaining)))
+    return
+  shift = (finish - last).total_seconds()
+  if abs(shift) >= FINISH_CHANGE_LOG:
+    log.info("Expected ready moved from %s to %s (%+.0f min, %s remaining)",
+             fmt_time(last), fmt_time(finish), shift / 60, fmt_duration(float(remaining)))
+    st["finish_logged"] = finish
 
 
 def mark_finished(st, hc):
@@ -777,7 +810,7 @@ def main():
 
   st = {
     "cfg": cfg, "hc": None, "job": None, "finish_mail_due": None, "cancel_check_due": None,
-    "status_key": None, "status_text": None,
+    "status_key": None, "status_text": None, "finish_logged": None,
   }
   try:
     run(st)

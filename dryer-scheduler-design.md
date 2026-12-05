@@ -46,6 +46,7 @@ Goal: run the Siemens dryer (WQ46H2CLNL, heat pump, Home Connect, firmware 3.13.
 - Status (logged at INFO when it changes, optional JSON `status_file`): offline, off, no_program, door_open, no_remote, planning, dry_run, delayed, run, pause, action, finished, error.
 - Mails: planned start/finish with saving in EUR, finished (estimated vs actual duration, Last.Time.Effective and Last.Energy.Consumed raw), cancelled, start refused, selected events becoming Present. Also logged: "Run finished: program, estimated, actual, dryer time, energy" (also for runs started on the dryer itself).
 - Dryer clock (local time) corrected on connect only when more than 60 s off and time-server sync is off.
+- Expected finish during a run (now + RemainingProgramTime) logged at INFO at the first estimate, and again whenever it moves 10 min or more compared with the plan or the last logged value (sensor drying, pauses).
 
 ## Open points
 - Units of `Last.Time.Effective` and `Last.Energy.Consumed` to be confirmed from the first finish mails; then calibrate `average_power_kw`.
