@@ -17,6 +17,8 @@ Goal: run the Siemens dryer (WQ46H2CLNL, heat pump, Home Connect, firmware 3.13.
 - An existing connection survives a reload (established traffic is accepted first): power-cycle the dryer once.
 - Firewall log after blocking: only TCP 443 to three Home Connect (AWS) servers and UDP 123 to two AWS NTP servers; nothing else (no outside DNS, no other ports). The dryer retries in a loop (NTP, then cloud connect with normal TCP SYN backoff), every ~5-15 s.
 - NTP: all NTP from the internal zone is redirected to the gateway's own ntpd (firewalld zone forward-port udp/123 → local, service ntp). ntpd answers correctly (stratum 2, no drops), but the dryer keeps asking every 6-14 s with stateless requests, apparently as part of the cloud retry loop; harmless. Faking the cloud is not possible (TLS with BSH-signed server certificate).
+- Display clock: tested `SynchronizeWithTimeServer = true` (with `hc_set_value.py`): the dryer then shows UTC (exactly 1 h behind in winter), because the time zone normally comes from the app/cloud. Setting left at false; the scheduler sets local time on connect when more than 60 s off (also after DST changes).
+- The dryer accepts at least two local connections at the same time (scheduler plus a test tool).
 - Lost: firmware updates, remote diagnostics, the Home Connect app. To unblock (update, new pairing): `firewall-cmd --permanent --delete-policy dryer-no-cloud` + reload.
 
 ## Observed dryer behaviour
