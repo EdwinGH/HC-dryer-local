@@ -1,10 +1,10 @@
 # systemd service for dryer_scheduler.py
 #
 # Adjust User, the paths and the database service name, then:
-#   sudo cp dryer-scheduler.service /etc/systemd/system/
+#   sudo cp dryer_scheduler.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
-#   sudo systemctl enable --now dryer-scheduler
-#   journalctl -u dryer-scheduler -f
+#   sudo systemctl enable --now dryer_scheduler
+#   journalctl -u dryer_scheduler -f
 
 [Unit]
 Description=Starting the dryer at the cheapest electricity price (Home Connect, local)
