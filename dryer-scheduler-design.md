@@ -4,6 +4,7 @@ Goal: run the Siemens dryer (WQ46H2CLNL, heat pump, Home Connect, firmware 3.13.
 
 ## Status
 - Live since 2026-12-05: the scheduler has started the dryer remotely (delayed start via `FinishInRelative`). `--dry-run` was used for testing before that.
+- Published on GitHub: https://github.com/EdwinGH/HC-dryer-local (first push 2026-12-05).
 
 ## Local access
 - Paired once with the Home Connect app; keys and feature table downloaded once with the Home Connect Profile Downloader (Windows app) and saved in hcpy format as `devices.json` (no `iv` → TLS-PSK on port 443).
