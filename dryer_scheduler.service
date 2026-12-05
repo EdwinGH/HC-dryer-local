@@ -1,0 +1,31 @@
+# systemd service for dryer_scheduler.py
+#
+# Adjust User, the paths and the database service name, then:
+#   sudo cp dryer-scheduler.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now dryer-scheduler
+#   journalctl -u dryer-scheduler -f
+
+[Unit]
+Description=Starting the dryer at the cheapest electricity price (Home Connect, local)
+# Use the name of your database service: mysqld, mysql or mariadb
+After=syslog.target network-online.target mysqld.service
+Wants=network-online.target
+Requires=mysqld.service
+
+# Optional: mail on failure, if you have such a template unit
+#OnFailure=status-email-user@%n.service
+
+[Service]
+Type=simple
+User=youruser
+WorkingDirectory=/opt/HC-dryer-local
+ExecStart=/usr/bin/python3 /opt/HC-dryer-local/dryer_scheduler.py -l info --config dryer_config.json
+SyslogIdentifier=dryer_scheduler
+# Send SIGINT instead of SIGTERM, as SIGINT simply fires KeyboardInterrupt exception
+KillSignal=SIGINT
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
