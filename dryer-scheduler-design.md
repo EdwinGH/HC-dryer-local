@@ -28,7 +28,7 @@ Goal: run the Siemens dryer (WQ46H2CLNL, heat pump, Home Connect, firmware 3.13.
 - Useful uids: 552 OperationState (0 Inactive, 1 Ready, 3 Run, 4 Pause, 8 Aborting), 527 DoorState (0 Open, 1 Closed), 539 PowerState, 257 SelectedProgram, 256 ActiveProgram, 531 EstimatedTotalProgramTime, 551 FinishInRelative, 544 RemainingProgramTime, 542 ProgramProgress, 545 ProgramAborted, 520 ApplianceDateTime.
 
 ## Scripts
-- `dryer_scheduler.py -l info -c dryer_config.json [--dry-run]`, run as systemd service `dryer-scheduler.service` (SIGINT stop, restart on failure). Logs to stdout/journal; timestamps only when not under systemd (`JOURNAL_STREAM`).
+- `dryer_scheduler.py -l info -c dryer_config.json [--dry-run]`, run as systemd service `dryer_scheduler.service` (SIGINT stop, restart on failure). Logs to stdout/journal; timestamps only when not under systemd (`JOURNAL_STREAM`).
 - `dryer_scheduler.py -c dryer_config.json -p HOURS`: tests the price query and plan without the dryer.
 - `hc_dryer_test.py -c dryer_config.json -t 60`: prints values, live changes, programs and all features with "Remote" in the name.
 - Config is JSON5 (`dryer_config_example.json`). Needs the `json5` package and PyMySQL or mysql-connector-python.

@@ -37,10 +37,10 @@ Starts a Siemens (Bosch/Siemens Home Connect) dryer at the cheapest moment, base
    ```
 7. Install the service (adjust user and paths first):
    ```
-   sudo cp dryer-scheduler.service /etc/systemd/system/
+   sudo cp dryer_scheduler.service /etc/systemd/system/
    sudo systemctl daemon-reload
-   sudo systemctl enable --now dryer-scheduler
-   journalctl -u dryer-scheduler -f
+   sudo systemctl enable --now dryer_scheduler
+   journalctl -u dryer_scheduler -f
    ```
 
 ## Blocking the cloud (optional)
@@ -66,7 +66,7 @@ Block by the dryer's address, not by the cloud server addresses (those are AWS a
 | `homeconnect_local.py` | Local Home Connect client: TLS-PSK + WebSocket, standard library only |
 | `hc_dryer_test.py` | Connection test: values, live changes, programs, Remote Start features |
 | `dryer_config_example.json` | Example configuration (JSON5, with comments) |
-| `dryer-scheduler.service` | systemd unit |
+| `dryer_scheduler.service` | systemd unit |
 | `dryer-scheduler-design.md` | Design notes and observed dryer behaviour |
 
 ## Credits
